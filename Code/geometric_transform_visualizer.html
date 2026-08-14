@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Geometric Transformation Visualizer — Homogeneous Coordinates</title>
+<style>
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: #1e1e1e;
+    color: #eee;
+    margin: 0;
+    padding: 24px;
+  }
+  h1 { font-size: 20px; font-weight: 500; margin: 0 0 4px; }
+  p.sub { color: #999; font-size: 13px; margin: 0 0 20px; }
+  .layout { display: flex; gap: 24px; flex-wrap: wrap; }
+  .canvases { display: flex; gap: 16px; flex-wrap: wrap; }
+  .canvas-box { text-align: center; }
+  .canvas-box span { display: block; font-size: 12px; color: #999; margin-bottom: 6px; }
+  canvas {
+    background: #2a2a2a;
+    border: 1px solid #444;
+    border-radius: 6px;
+    image-rendering: pixelated;
+  }
+  .controls {
+    background: #2a2a2a;
+    border: 1px solid #444;
+    border-radius: 8px;
+    padding: 16px 20px;
+    min-width: 280px;
+    flex: 1;
+  }
+  .matrix-display {
+    font-family: "SF Mono", Consolas, monospace;
+    font-size: 13px;
+    background: #1e1e1e;
+    border: 1px solid #444;
+    border-radius: 6px;
+    padding: 10px 14px;
+    margin-bottom: 16px;
+    white-space: pre;
+    color: #7fd4ff;
+  }
+  .row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .row label {
+    width: 96px;
+    font-size: 13px;
+    color: #ccc;
+    flex-shrink: 0;
+  }
+  .row input[type=range] { flex: 1; }
+  .row .val {
+    width: 54px;
+    text-align: right;
+    font-family: monospace;
+    font-size: 12px;
+    color: #7fd4ff;
+    flex-shrink: 0;
+  }
+  .section-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #888;
+    margin: 14px 0 6px;
+  }
+  button {
+    background: #3a3a3a;
+    color: #eee;
+    border: 1px solid #555;
+    border-radius: 6px;
+    padding: 8px 14px;
+    font-size: 13px;
+    cursor: pointer;
+    margin-right: 8px;
+    margin-top: 4px;
+  }
+  button:hover { background: #454545; }
+  input[type=file] { color: #ccc; font-size: 12px; margin-top: 8px; }
+</style>
+</head>
+<body>
+
+<h1>Geometric transformation visualizer</h1>
+<p class="sub">Homogeneous transform matrix M = [[a, b, c], [d, e, f], [p, q, 1]] applied to [x, y, 1]ᵀ. Drag any slider and watch the image warp in real time.</p>
+
+<div class="layout">
+
+  <div class="canvases">
+    <div class="canvas-box">
+      <span>Source image</span>
+      <canvas id="srcCanvas" width="320" height="320"></canvas>
+    </div>
+    <div class="canvas-box">
+      <span>Transformed output</span>
+      <canvas id="dstCanvas" width="320" height="320"></canvas>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="matrix-display" id="matrixDisplay"></div>
+
+    <div class="section-label">Affine part — scale &amp; shear</div>
+    <div class="row"><label>a (x-scale)</label><input type="range" id="a" min="-2" max="2" step="0.01" value="1"><span class="val" id="a-val">1.00</span></div>
+    <div class="row"><label>b (x-shear)</label><input type="range" id="b" min="-2" max="2" step="0.01" value="0"><span class="val" id="b-val">0.00</span></div>
+    <div class="row"><label>d (y-shear)</label><input type="range" id="d" min="-2" max="2" step="0.01" value="0"><span class="val" id="d-val">0.00</span></div>
+    <div class="row"><label>e (y-scale)</label><input type="range" id="e" min="-2" max="2" step="0.01" value="1"><span class="val" id="e-val">1.00</span></div>
+
+    <div class="section-label">Translation</div>
+    <div class="row"><label>c (x-shift)</label><input type="range" id="c" min="-200" max="200" step="1" value="0"><span class="val" id="c-val">0</span></div>
+    <div class="row"><label>f (y-shift)</label><input type="range" id="f" min="-200" max="200" step="1" value="0"><span class="val" id="f-val">0</span></div>
+
+    <div class="section-label">Projective part — perspective</div>
+    <div class="row"><label>p</label><input type="range" id="p" min="-0.006" max="0.006" step="0.0001" value="0"><span class="val" id="p-val">0.0000</span></div>
+    <div class="row"><label>q</label><input type="range" id="q" min="-0.006" max="0.006" step="0.0001" value="0"><span class="val" id="q-val">0.0000</span></div>
+
+    <div class="section-label">Presets</div>
+    <button id="btnIdentity">Identity</button>
+    <button id="btnRotate45">Rotate 45°</button>
+    <button id="btnScale2x">Scale 1.5x</button>
+    <button id="btnShear">Shear</button>
+    <button id="btnPerspective">Perspective tilt</button>
+
+    <div class="section-label">Image</div>
+    <input type="file" id="fileInput" accept="image/*">
+  </div>
+
+</div>
+
+<script>
+const srcCanvas = document.getElementById('srcCanvas');
+const dstCanvas = document.getElementById('dstCanvas');
+const srcCtx = srcCanvas.getContext('2d');
+const dstCtx = dstCanvas.getContext('2d');
+const W = 320, H = 320;
+
+const ids = ['a','b','c','d','e','f','p','q'];
+const sliders = {};
+ids.forEach(id => sliders[id] = document.getElementById(id));
+
+function getParams() {
+  const p = {};
+  ids.forEach(id => p[id] = parseFloat(sliders[id].value));
+  return p;
+}
+
+function drawDefaultImage() {
+  srcCtx.fillStyle = '#111';
+  srcCtx.fillRect(0, 0, W, H);
+  const grid = 20;
+  for (let x = 0; x < W; x += grid) {
+    for (let y = 0; y < H; y += grid) {
+      const cx = Math.floor(x / grid), cy = Math.floor(y / grid);
+      srcCtx.fillStyle = (cx + cy) % 2 === 0 ? '#3a3a3a' : '#555';
+      srcCtx.fillRect(x, y, grid, grid);
+    }
+  }
+  const corners = [
+    [0, 0, '#e24b4a'],
+    [W - 40, 0, '#1d9e75'],
+    [0, H - 40, '#378ade'],
+    [W - 40, H - 40, '#ba7517']
+  ];
+  corners.forEach(([x, y, color]) => {
+    srcCtx.fillStyle = color;
+    srcCtx.fillRect(x, y, 40, 40);
+  });
+  srcCtx.fillStyle = '#fff';
+  srcCtx.font = 'bold 28px sans-serif';
+  srcCtx.textAlign = 'center';
+  srcCtx.fillText('F', W / 2, H / 2 + 10);
+}
+
+function applyTransform() {
+  const { a, b, c, d, e, f, p, q } = getParams();
+  document.getElementById('matrixDisplay').textContent =
+    `M = [ ${a.toFixed(2)}  ${b.toFixed(2)}  ${c.toFixed(0)} ]\n` +
+    `    [ ${d.toFixed(2)}  ${e.toFixed(2)}  ${f.toFixed(0)} ]\n` +
+    `    [ ${p.toFixed(4)}  ${q.toFixed(4)}  1.00 ]`;
+
+  const det = a * e - b * d;
+  const srcData = srcCtx.getImageData(0, 0, W, H).data;
+  const outData = dstCtx.createImageData(W, H);
+  const out = outData.data;
+
+  const cx = W / 2, cy = H / 2;
+
+  for (let oy = 0; oy < H; oy++) {
+    for (let ox = 0; ox < W; ox++) {
+      const dx = ox - cx;
+      const dy = oy - cy;
+
+      const wPrime = p * dx + q * dy + 1;
+      if (Math.abs(wPrime) < 1e-6) continue;
+
+      const denom = wPrime;
+      const nx = dx / denom - c;
+      const ny = dy / denom - f;
+
+      let srcX, srcY;
+      if (Math.abs(det) < 1e-9) {
+        srcX = -1; srcY = -1;
+      } else {
+        srcX = (e * nx - b * ny) / det + cx;
+        srcY = (a * ny - d * nx) / det + cy;
+      }
+
+      const sxi = Math.round(srcX);
+      const syi = Math.round(srcY);
+
+      if (sxi >= 0 && sxi < W && syi >= 0 && syi < H) {
+        const srcIdx = (syi * W + sxi) * 4;
+        const dstIdx = (oy * W + ox) * 4;
+        out[dstIdx] = srcData[srcIdx];
+        out[dstIdx + 1] = srcData[srcIdx + 1];
+        out[dstIdx + 2] = srcData[srcIdx + 2];
+        out[dstIdx + 3] = 255;
+      }
+    }
+  }
+
+  dstCtx.putImageData(outData, 0, 0);
+}
+
+ids.forEach(id => {
+  sliders[id].addEventListener('input', () => {
+    const el = document.getElementById(id + '-val');
+    const v = parseFloat(sliders[id].value);
+    el.textContent = (id === 'p' || id === 'q') ? v.toFixed(4)
+                    : (id === 'c' || id === 'f') ? v.toFixed(0)
+                    : v.toFixed(2);
+    applyTransform();
+  });
+});
+
+function setParams(vals) {
+  Object.keys(vals).forEach(id => {
+    sliders[id].value = vals[id];
+    sliders[id].dispatchEvent(new Event('input'));
+  });
+}
+
+document.getElementById('btnIdentity').onclick = () =>
+  setParams({ a: 1, b: 0, c: 0, d: 0, e: 1, f: 0, p: 0, q: 0 });
+
+document.getElementById('btnRotate45').onclick = () => {
+  const th = Math.PI / 4;
+  setParams({
+    a: Math.cos(th), b: -Math.sin(th),
+    d: Math.sin(th), e: Math.cos(th),
+    c: 0, f: 0, p: 0, q: 0
+  });
+};
+
+document.getElementById('btnScale2x').onclick = () =>
+  setParams({ a: 1.5, b: 0, c: 0, d: 0, e: 1.5, f: 0, p: 0, q: 0 });
+
+document.getElementById('btnShear').onclick = () =>
+  setParams({ a: 1, b: 0.6, c: 0, d: 0, e: 1, f: 0, p: 0, q: 0 });
+
+document.getElementById('btnPerspective').onclick = () =>
+  setParams({ a: 1, b: 0, c: 0, d: 0, e: 1, f: 0, p: 0.003, q: 0.001 });
+
+document.getElementById('fileInput').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const img = new Image();
+  img.onload = () => {
+    srcCtx.fillStyle = '#111';
+    srcCtx.fillRect(0, 0, W, H);
+    const scale = Math.min(W / img.width, H / img.height);
+    const w = img.width * scale, h = img.height * scale;
+    srcCtx.drawImage(img, (W - w) / 2, (H - h) / 2, w, h);
+    applyTransform();
+  };
+  img.src = URL.createObjectURL(file);
+});
+
+drawDefaultImage();
+applyTransform();
+</script>
+
+</body>
+</html>
