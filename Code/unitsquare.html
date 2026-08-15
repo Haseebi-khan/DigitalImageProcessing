@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2x2 Matrix Transformation Visualizer</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background-color: #f4f6f8;
+            color: #333;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        h2 { margin-bottom: 5px; }
+        p { margin-top: 0; color: #666; }
+
+        .container {
+            display: flex;
+            gap: 20px;
+            background: white;
+            padding: 20px;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            max-width: 900px;
+            width: 100%;
+        }
+
+        .controls {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .matrix-box {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            padding: 15px;
+            background: #eef2f5;
+            border-radius: 8px;
+            border-left: 4px solid #007bff;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        label {
+            font-size: 12px;
+            font-weight: bold;
+            margin-bottom: 4px;
+            color: #555;
+        }
+
+        input[type="range"] { width: 100%; }
+        .val { font-weight: bold; color: #007bff; }
+
+        .presets {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        button {
+            padding: 8px 12px;
+            border: none;
+            background: #007bff;
+            color: white;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 12px;
+            transition: background 0.2s;
+        }
+
+        button:hover { background: #0056b3; }
+
+        .canvas-container {
+            position: relative;
+        }
+
+        canvas {
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            background-color: #fafafa;
+        }
+
+        .matrix-output {
+            font-family: monospace;
+            background: #272c34;
+            color: #abb2bf;
+            padding: 10px;
+            border-radius: 6px;
+            font-size: 13px;
+            white-space: pre;
+        }
+    </style>
+</head>
+<body>
+
+    <h2>2x2 Matrix Transformation Visualizer</h2>
+    <p>Observe how matrix <b>M</b> transforms the unit square into a parallelogram.</p>
+
+    <div class="container">
+        <div class="controls">
+            <div class="matrix-box">
+                <div class="input-group">
+                    <label>a (col 1, x): <span id="a-val" class="val">1</span></label>
+                    <input type="range" id="a" min="-3" max="3" step="0.1" value="1">
+                </div>
+                <div class="input-group">
+                    <label>b (col 2, x): <span id="b-val" class="val">0.5</span></label>
+                    <input type="range" id="b" min="-3" max="3" step="0.1" value="0.5">
+                </div>
+                <div class="input-group">
+                    <label>c (col 1, y): <span id="c-val" class="val">0</span></label>
+                    <input type="range" id="c" min="-3" max="3" step="0.1" value="0">
+                </div>
+                <div class="input-group">
+                    <label>d (col 2, y): <span id="d-val" class="val">1</span></label>
+                    <input type="range" id="d" min="-3" max="3" step="0.1" value="1">
+                </div>
+            </div>
+
+            <label>Presets:</label>
+            <div class="presets">
+                <button onclick="setPreset(1, 0, 0, 1)">Identity</button>
+                <button onclick="setPreset(1, 0.5, 0, 1)">Horizontal Shear</button>
+                <button onclick="setPreset(2, 0, 0, 2)">Scale 2x</button>
+                <button onclick="setPreset(0, -1, 1, 0)">Rotate 90°</button>
+                <button onclick="setPreset(-1, 0, 0, 1)">Reflect X</button>
+            </div>
+
+            <div class="matrix-output" id="output"></div>
+        </div>
+
+        <div class="canvas-container">
+            <canvas id="canvas" width="450" height="450"></canvas>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas');
+        const ctx = canvas.getContext('2d');
+
+        const inputs = {
+            a: document.getElementById('a'),
+            b: document.getElementById('b'),
+            c: document.getElementById('c'),
+            d: document.getElementById('d')
+        };
+
+        const vals = {
+            a: document.getElementById('a-val'),
+            b: document.getElementById('b-val'),
+            c: document.getElementById('c-val'),
+            d: document.getElementById('d-val')
+        };
+
+        const output = document.getElementById('output');
+
+        const scale = 50; // 50px per unit
+        const originX = canvas.width / 2;
+        const originY = canvas.height / 2;
+
+        function toCanvasX(x) { return originX + x * scale; }
+        function toCanvasY(y) { return originY - y * scale; }
+
+        function drawGrid() {
+            ctx.strokeStyle = '#e0e0e0';
+            ctx.lineWidth = 1;
+
+            for (let x = -5; x <= 5; x++) {
+                ctx.beginPath();
+                ctx.moveTo(toCanvasX(x), 0);
+                ctx.lineTo(toCanvasX(x), canvas.height);
+                ctx.stroke();
+            }
+
+            for (let y = -5; y <= 5; y++) {
+                ctx.beginPath();
+                ctx.moveTo(0, toCanvasY(y));
+                ctx.lineTo(canvas.width, toCanvasY(y));
+                ctx.stroke();
+            }
+
+            // Axes
+            ctx.strokeStyle = '#333';
+            ctx.lineWidth = 2;
+
+            ctx.beginPath();
+            ctx.moveTo(0, originY);
+            ctx.lineTo(canvas.width, originY);
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.moveTo(originX, 0);
+            ctx.lineTo(originX, canvas.height);
+            ctx.stroke();
+        }
+
+        function drawSquare(pts, color, fillStyle) {
+            ctx.beginPath();
+            ctx.moveTo(toCanvasX(pts[0].x), toCanvasY(pts[0].y));
+            ctx.lineTo(toCanvasX(pts[1].x), toCanvasY(pts[1].y));
+            ctx.lineTo(toCanvasX(pts[2].x), toCanvasY(pts[2].y));
+            ctx.lineTo(toCanvasX(pts[3].x), toCanvasY(pts[3].y));
+            ctx.closePath();
+
+            ctx.fillStyle = fillStyle;
+            ctx.fill();
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 2;
+            ctx.stroke();
+        }
+
+        function drawPoint(pt, label, color) {
+            ctx.fillStyle = color;
+            ctx.beginPath();
+            ctx.arc(toCanvasX(pt.x), toCanvasY(pt.y), 5, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.font = '12px sans-serif';
+            ctx.fillText(`${label}(${pt.x.toFixed(1)}, ${pt.y.toFixed(1)})`, toCanvasX(pt.x) + 8, toCanvasY(pt.y) - 8);
+        }
+
+        function update() {
+            const a = parseFloat(inputs.a.value);
+            const b = parseFloat(inputs.b.value);
+            const c = parseFloat(inputs.c.value);
+            const d = parseFloat(inputs.d.value);
+
+            vals.a.textContent = a;
+            vals.b.textContent = b;
+            vals.c.textContent = c;
+            vals.d.textContent = d;
+
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            drawGrid();
+
+            // Original Unit Square
+            const p = { x: 0, y: 0 };
+            const q = { x: 1, y: 0 };
+            const r = { x: 1, y: 1 };
+            const s = { x: 0, y: 1 };
+
+            drawSquare([p, q, r, s], '#aaa', 'rgba(200, 200, 200, 0.3)');
+
+            // Transformed Points
+            const p_ = { x: 0, y: 0 };
+            const q_ = { x: a, y: c };
+            const r_ = { x: a + b, y: c + d };
+            const s_ = { x: b, y: d };
+
+            drawSquare([p_, q_, r_, s_], '#007bff', 'rgba(0, 123, 255, 0.2)');
+
+            drawPoint(p_, "p'", "#333");
+            drawPoint(q_, "q'", "#e63946");
+            drawPoint(s_, "s'", "#2a9d8f");
+            drawPoint(r_, "r'", "#007bff");
+
+            output.textContent = 
+`[ ${a.toFixed(1).padStart(4)} ${b.toFixed(1).padStart(4)} ] [ 0  1  1  0 ]   [ ${p_.x.toFixed(1).padStart(4)} ${q_.x.toFixed(1).padStart(4)} ${r_.x.toFixed(1).padStart(4)} ${s_.x.toFixed(1).padStart(4)} ]
+[ ${c.toFixed(1).padStart(4)} ${d.toFixed(1).padStart(4)} ] [ 0  0  1  1 ] = [ ${p_.y.toFixed(1).padStart(4)} ${q_.y.toFixed(1).padStart(4)} ${r_.y.toFixed(1).padStart(4)} ${s_.y.toFixed(1).padStart(4)} ]`;
+        }
+
+        function setPreset(a, b, c, d) {
+            inputs.a.value = a;
+            inputs.b.value = b;
+            inputs.c.value = c;
+            inputs.d.value = d;
+            update();
+        }
+
+        Object.values(inputs).forEach(input => input.addEventListener('input', update));
+        update();
+    </script>
+</body>
+</html>
