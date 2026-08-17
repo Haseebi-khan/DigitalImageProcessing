@@ -1,0 +1,538 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>3D Geometric Transformations — Interactive Visualizer</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background: #f7f6f3;
+    color: #2c2c2a;
+    margin: 0;
+    padding: 24px;
+  }
+  h1 { font-size: 20px; font-weight: 600; margin: 0 0 4px; }
+  p.sub { color: #5f5e5a; font-size: 14px; margin: 0 0 20px; max-width: 720px; }
+  .layout { display: flex; gap: 20px; flex-wrap: wrap; max-width: 1040px; margin: 0 auto; }
+  .left { flex: 1 1 420px; min-width: 320px; }
+  .right { flex: 1 1 340px; min-width: 300px; }
+  .full-width { flex-basis: 100%; margin-top: 4px; }
+  #canvas-wrap {
+    width: 100%; aspect-ratio: 1/1; background: #ffffff;
+    border-radius: 12px; overflow: hidden; position: relative;
+    border: 1px solid #e3e1d8;
+  }
+  .btns { display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap; }
+  button {
+    font-size: 12.5px; padding: 6px 12px; border-radius: 8px;
+    border: 1px solid #c8c6ba; background: #fff; cursor: pointer;
+  }
+  button:hover { background: #f1efe8; }
+  button.active { background: #26215c; color: #fff; border-color: #26215c; }
+  .row { display: flex; align-items: center; gap: 10px; margin-bottom: 9px; }
+  .row label { font-size: 12.5px; color: #5f5e5a; width: 140px; flex-shrink: 0; }
+  .row input[type=range] { flex: 1; }
+  .row input[type=number] {
+    width: 64px; font-size: 12px; padding: 3px 5px;
+    border: 1px solid #c8c6ba; border-radius: 6px;
+  }
+  .row span.out { font-size: 12.5px; min-width: 46px; text-align: right; }
+  .panel-title { font-size: 13px; color: #5f5e5a; margin: 14px 0 6px; font-weight: 600; }
+  .panel-title:first-child { margin-top: 0; }
+  #matrix {
+    font-family: "SF Mono", Consolas, monospace; font-size: 12px;
+    background: #ffffff; border: 1px solid #e3e1d8; border-radius: 8px;
+    padding: 10px; line-height: 1.6; white-space: pre;
+  }
+  .hint { font-size: 12px; color: #888780; margin-top: 12px; line-height: 1.6; }
+  select {
+    font-size: 12.5px; padding: 5px 8px; border-radius: 8px;
+    border: 1px solid #c8c6ba; background: #fff;
+  }
+  .tabpanel { display: none; }
+  .tabpanel.active { display: block; }
+  .matrix-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; margin-bottom: 8px;
+  }
+  .matrix-grid input {
+    width: 100%; font-size: 12px; padding: 4px; text-align: center;
+    border: 1px solid #c8c6ba; border-radius: 6px; font-family: "SF Mono", Consolas, monospace;
+  }
+  .flip-row { display: flex; gap: 6px; margin-top: 6px; }
+
+  #matrix-live {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+    background: #ffffff; border: 1px solid #e3e1d8; border-radius: 8px;
+    padding: 10px; user-select: none;
+  }
+  #matrix-live .cell {
+    font-family: "SF Mono", Consolas, monospace;
+    text-align: center; padding: 10px 4px 8px; border-radius: 6px;
+    border: 1px solid transparent; background: #f7f6f3;
+    cursor: ns-resize; display: flex; flex-direction: column; align-items: center; gap: 3px;
+  }
+  #matrix-live .cell .cell-val { font-size: 14px; font-weight: 600; }
+  #matrix-live .cell .cell-label { font-size: 10px; color: #a3a196; letter-spacing: 0.02em; }
+  #matrix-live .cell.selected .cell-label { color: #c9c6f5; }
+  #matrix-live .cell:hover {
+    background: #e9e7dc; border-color: #c8c6ba;
+  }
+  #matrix-live .cell.selected {
+    background: #26215c; color: #fff; border-color: #26215c;
+  }
+  .inspector {
+    margin-top: 10px; background: #ffffff; border: 1px solid #e3e1d8;
+    border-radius: 8px; padding: 10px;
+  }
+  .inspector-nav {
+    display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px;
+  }
+  .inspector-nav button { padding: 4px 10px; }
+  .inspector-nav span { font-size: 12.5px; font-weight: 600; color: #2c2c2a; }
+  #cell-value {
+    font-family: "SF Mono", Consolas, monospace; font-size: 22px; font-weight: 600;
+    color: #26215c; margin-bottom: 4px;
+  }
+  #cell-desc { font-size: 12.5px; color: #5f5e5a; line-height: 1.5; }
+</style>
+</head>
+<body>
+
+<div class="layout">
+  <div style="flex-basis:100%;">
+    <h1>3D geometric transformations</h1>
+    <p class="sub">Drag the canvas to orbit. Switch tabs to control every kind of affine operation — translation, rotation, scale, reflection, shear — change the composition order, or type a 4×4 matrix directly.</p>
+  </div>
+
+  <div class="left">
+    <div id="canvas-wrap"></div>
+    <div class="btns">
+      <button id="reset-btn">Reset</button>
+      <button id="mode-t" class="active">Translate</button>
+      <button id="mode-r">Rotate</button>
+      <button id="mode-s">Scale / Reflect</button>
+      <button id="mode-sh">Shear</button>
+      <button id="mode-o">Order</button>
+      <button id="mode-m">Matrix</button>
+    </div>
+  </div>
+
+  <div class="right">
+
+    <div id="panel-t" class="tabpanel active">
+      <p class="panel-title">Translation</p>
+      <div id="controls-t"></div>
+    </div>
+
+    <div id="panel-r" class="tabpanel">
+      <p class="panel-title">Rotation (Euler angles, degrees)</p>
+      <div id="controls-r"></div>
+    </div>
+
+    <div id="panel-s" class="tabpanel">
+      <p class="panel-title">Scale (negative = reflection)</p>
+      <div id="controls-s"></div>
+      <p class="panel-title" style="margin-top:10px;">Quick reflect</p>
+      <div class="flip-row">
+        <button id="flip-x">Flip X</button>
+        <button id="flip-y">Flip Y</button>
+        <button id="flip-z">Flip Z</button>
+      </div>
+    </div>
+
+    <div id="panel-sh" class="tabpanel">
+      <p class="panel-title">Shear factors</p>
+      <div id="controls-sh"></div>
+    </div>
+
+    <div id="panel-o" class="tabpanel">
+      <p class="panel-title">Composition order</p>
+      <p style="font-size:12.5px; color:#5f5e5a; margin:0 0 8px;">Order in which Translate (T), Rotate (R), Shear (Sh), and Scale (S) combine. Applied left-to-right to a point: leftmost is outermost.</p>
+      <select id="order-select">
+        <option value="T,R,Sh,S">T · R · Sh · S (default)</option>
+        <option value="S,Sh,R,T">S · Sh · R · T</option>
+        <option value="T,Sh,R,S">T · Sh · R · S</option>
+        <option value="R,T,Sh,S">R · T · Sh · S</option>
+        <option value="Sh,S,R,T">Sh · S · R · T</option>
+        <option value="T,R,S,Sh">T · R · S · Sh</option>
+      </select>
+    </div>
+
+    <div id="panel-m" class="tabpanel">
+      <p class="panel-title">Direct 4×4 matrix entry</p>
+      <p style="font-size:12.5px; color:#5f5e5a; margin:0 0 8px;">Type any matrix and apply it directly — overrides the composed T/R/Sh/S controls until you switch back to them.</p>
+      <div class="matrix-grid" id="matrix-inputs"></div>
+      <div class="flip-row">
+        <button id="load-current-btn">Load current matrix</button>
+        <button id="apply-matrix-btn">Apply matrix</button>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="full-width">
+    <p class="panel-title">Resulting homogeneous matrix (4×4) — every cell is scrollable</p>
+    <p style="font-size:12px; color:#888780; margin:0 0 6px;">Hover any cell and scroll to change that value directly (hold Shift for bigger steps). Click a cell to inspect it below without changing it.</p>
+    <div id="matrix-live" class="matrix-grid"></div>
+    <div class="inspector">
+      <div class="inspector-nav">
+        <button id="cell-prev">‹ Prev</button>
+        <span id="cell-pos">Row 1, Col 1</span>
+        <button id="cell-next">Next ›</button>
+      </div>
+      <div id="cell-value">1.00</div>
+      <div id="cell-desc">The default identity entry.</div>
+    </div>
+    <div class="hint">
+      Translation fills the last column (Tx, Ty, Tz). Rotation fills the top-left 3×3 with sines/cosines. Scale puts values on that block's diagonal (negative = mirror across a plane). Shear adds off-diagonal terms to the 3×3 block. The bottom row (P, P, P, W) stays [0, 0, 0, 1] for ordinary affine transforms — non-zero P values introduce perspective distortion.
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(function(){
+  const wrap = document.getElementById('canvas-wrap');
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
+
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  wrap.appendChild(renderer.domElement);
+
+  function resize(){
+    const w = wrap.clientWidth, h = wrap.clientHeight;
+    renderer.setSize(w, h);
+    camera.aspect = w / h;
+    camera.updateProjectionMatrix();
+  }
+  window.addEventListener('resize', resize);
+
+  const axesGroup = new THREE.Group();
+  function makeAxis(dir, color){
+    const mat = new THREE.LineBasicMaterial({ color });
+    const geo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0), dir.clone().multiplyScalar(3)]);
+    return new THREE.Line(geo, mat);
+  }
+  axesGroup.add(makeAxis(new THREE.Vector3(1,0,0), 0xd85a30));
+  axesGroup.add(makeAxis(new THREE.Vector3(0,1,0), 0x639922));
+  axesGroup.add(makeAxis(new THREE.Vector3(0,0,1), 0x378add));
+  scene.add(axesGroup);
+
+  const grid = new THREE.GridHelper(8, 8, 0x888780, 0xcccac0);
+  scene.add(grid);
+
+  const ghostGeo = new THREE.BoxGeometry(1,1,1);
+  const ghostEdges = new THREE.LineSegments(new THREE.EdgesGeometry(ghostGeo), new THREE.LineBasicMaterial({ color: 0x888780 }));
+  scene.add(ghostEdges);
+
+  const cubeGeo = new THREE.BoxGeometry(1,1,1);
+  const cubeMat = new THREE.MeshBasicMaterial({ color: 0x7f77dd, transparent: true, opacity: 0.35, side: THREE.DoubleSide });
+  const cube = new THREE.Mesh(cubeGeo, cubeMat);
+  cube.matrixAutoUpdate = false;
+  const cubeEdges = new THREE.LineSegments(new THREE.EdgesGeometry(cubeGeo), new THREE.LineBasicMaterial({ color: 0x534ab7 }));
+  cube.add(cubeEdges);
+  scene.add(cube);
+
+  const defaults = {
+    tx:1.5, ty:0.5, tz:0,
+    rx:20, ry:30, rz:0,
+    sx:1, sy:1, sz:1,
+    shxy:0, shxz:0, shyx:0, shyz:0, shzx:0, shzy:0
+  };
+  const state = Object.assign({}, defaults);
+  let order = ['T','R','Sh','S'];
+  let matrixMode = false; // true = using directly-typed matrix
+
+  function deg2rad(d){ return d * Math.PI / 180; }
+
+  function buildPart(letter){
+    if(letter === 'T'){
+      return new THREE.Matrix4().makeTranslation(state.tx, state.ty, state.tz);
+    }
+    if(letter === 'R'){
+      const e = new THREE.Euler(deg2rad(state.rx), deg2rad(state.ry), deg2rad(state.rz), 'XYZ');
+      return new THREE.Matrix4().makeRotationFromEuler(e);
+    }
+    if(letter === 'S'){
+      return new THREE.Matrix4().makeScale(state.sx, state.sy, state.sz);
+    }
+    if(letter === 'Sh'){
+      return new THREE.Matrix4().set(
+        1,           state.shxy,  state.shxz,  0,
+        state.shyx,  1,           state.shyz,  0,
+        state.shzx,  state.shzy,  1,           0,
+        0,           0,           0,           1
+      );
+    }
+  }
+
+  function composeMatrix(){
+    let m = new THREE.Matrix4().identity();
+    order.forEach(letter => { m.multiply(buildPart(letter)); });
+    return m;
+  }
+
+  function update(){
+    if(!matrixMode){
+      const m = composeMatrix();
+      cube.matrix.copy(m);
+    }
+    cube.matrixWorldNeedsUpdate = true;
+    renderMatrix();
+  }
+
+  // --- Full-width scrollable matrix grid + cell inspector ---
+  const matrixLiveDiv = document.getElementById('matrix-live');
+  const gridCells = [];
+  const cellLabel = (r, c) => {
+    if(r === 3) return c === 3 ? 'W' : 'Persp';
+    if(c === 3) return ['Tx','Ty','Tz'][r];
+    const axes = ['X','Y','Z'];
+    return `${axes[c]}\u2192${axes[r]}`;
+  };
+  for(let i=0;i<16;i++){
+    const r = Math.floor(i/4), c = i%4;
+    const cellEl = document.createElement('div');
+    cellEl.className = 'cell';
+    const valEl = document.createElement('div');
+    valEl.className = 'cell-val';
+    valEl.textContent = (r===c) ? '1.00' : '0.00';
+    const labelEl = document.createElement('div');
+    labelEl.className = 'cell-label';
+    labelEl.textContent = cellLabel(r, c);
+    cellEl.appendChild(valEl);
+    cellEl.appendChild(labelEl);
+    matrixLiveDiv.appendChild(cellEl);
+    gridCells.push({ el: cellEl, valEl });
+  }
+  let selectedIndex = 0; // 0..15, row-major (r*4+c)
+
+  function describeCell(r, c){
+    if(r === 3){
+      if(c === 3) return "Homogeneous scale — stays 1 for standard affine transforms; changing it would rescale everything after the divide, like a crude perspective effect.";
+      return "Perspective/projective term — 0 for ordinary affine transforms (translate, rotate, scale, shear). Non-zero values here start to introduce perspective distortion.";
+    }
+    if(c === 3){
+      const axis = ['X','Y','Z'][r];
+      return `Translation along ${axis} — shifts the shape directly along the ${axis} axis, independent of rotation, scale, or shear.`;
+    }
+    const inAxis = ['X','Y','Z'][c];
+    const outAxis = ['X','Y','Z'][r];
+    if(r === c){
+      return `Diagonal entry (${outAxis}\u2190${inAxis}) — how much of the output ${outAxis} comes from input ${outAxis} itself. Near 1 with other row/col entries at 0 means little change on this axis; combined with rotation or scale, it reflects stretch/shrink along ${outAxis}.`;
+    }
+    return `Off-diagonal entry (${outAxis}\u2190${inAxis}) — how much input ${inAxis} bleeds into output ${outAxis}. Non-zero here is what rotation and shear look like: mixing one axis into another.`;
+  }
+
+  function renderMatrix(){
+    const m = cube.matrix.elements;
+    for(let r=0;r<4;r++){
+      for(let c=0;c<4;c++){
+        const idx = r*4+c;
+        gridCells[idx].valEl.textContent = m[c*4+r].toFixed(2);
+        gridCells[idx].el.classList.toggle('selected', idx === selectedIndex);
+      }
+    }
+    updateInspector();
+  }
+
+  function updateInspector(){
+    const r = Math.floor(selectedIndex/4), c = selectedIndex%4;
+    document.getElementById('cell-pos').textContent = `Row ${r+1}, Col ${c+1}`;
+    document.getElementById('cell-value').textContent = gridCells[selectedIndex].valEl.textContent;
+    document.getElementById('cell-desc').textContent = describeCell(r, c);
+  }
+
+  function selectCell(idx){
+    selectedIndex = ((idx % 16) + 16) % 16;
+    renderMatrix();
+  }
+
+  gridCells.forEach((cellObj, idx) => {
+    cellObj.el.addEventListener('click', () => selectCell(idx));
+    cellObj.el.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      matrixMode = true; // this cell is now hand-edited; sliders won't overwrite it until touched
+      const r = Math.floor(idx/4), c = idx%4;
+      const step = e.shiftKey ? 0.5 : 0.05;
+      let val = cube.matrix.elements[c*4+r];
+      val += (e.deltaY < 0 ? step : -step);
+      val = Math.round(val * 100) / 100;
+      cube.matrix.elements[c*4+r] = val;
+      cube.matrixWorldNeedsUpdate = true;
+      selectCell(idx);
+    }, { passive: false });
+  });
+  document.getElementById('cell-prev').addEventListener('click', () => selectCell(selectedIndex - 1));
+  document.getElementById('cell-next').addEventListener('click', () => selectCell(selectedIndex + 1));
+
+  function animate(){
+    requestAnimationFrame(animate);
+    renderer.render(scene, camera);
+  }
+
+  function makeSliderRow(container, def){
+    const row = document.createElement('div');
+    row.className = 'row';
+    const label = document.createElement('label');
+    label.textContent = def.label;
+    const input = document.createElement('input');
+    input.type = 'range';
+    input.min = def.min; input.max = def.max; input.step = def.step; input.value = state[def.key];
+    const out = document.createElement('span');
+    out.className = 'out';
+    out.textContent = Number(state[def.key]).toFixed(2);
+    input.addEventListener('input', () => {
+      matrixMode = false;
+      state[def.key] = parseFloat(input.value);
+      out.textContent = state[def.key].toFixed(2);
+      update();
+    });
+    row.appendChild(label); row.appendChild(input); row.appendChild(out);
+    container.appendChild(row);
+    def._input = input; def._out = out;
+    return def;
+  }
+
+  const translateDefs = [
+    { key:'tx', label:'Translate X', min:-3, max:3, step:0.1 },
+    { key:'ty', label:'Translate Y', min:-3, max:3, step:0.1 },
+    { key:'tz', label:'Translate Z', min:-3, max:3, step:0.1 },
+  ];
+  const rotateDefs = [
+    { key:'rx', label:'Rotate X (deg)', min:-180, max:180, step:1 },
+    { key:'ry', label:'Rotate Y (deg)', min:-180, max:180, step:1 },
+    { key:'rz', label:'Rotate Z (deg)', min:-180, max:180, step:1 },
+  ];
+  const scaleDefs = [
+    { key:'sx', label:'Scale X', min:-2, max:2, step:0.05 },
+    { key:'sy', label:'Scale Y', min:-2, max:2, step:0.05 },
+    { key:'sz', label:'Scale Z', min:-2, max:2, step:0.05 },
+  ];
+  const shearDefs = [
+    { key:'shxy', label:'Shear X by Y', min:-2, max:2, step:0.05 },
+    { key:'shxz', label:'Shear X by Z', min:-2, max:2, step:0.05 },
+    { key:'shyx', label:'Shear Y by X', min:-2, max:2, step:0.05 },
+    { key:'shyz', label:'Shear Y by Z', min:-2, max:2, step:0.05 },
+    { key:'shzx', label:'Shear Z by X', min:-2, max:2, step:0.05 },
+    { key:'shzy', label:'Shear Z by Y', min:-2, max:2, step:0.05 },
+  ];
+
+  const allDefs = [];
+  translateDefs.forEach(d => allDefs.push(makeSliderRow(document.getElementById('controls-t'), d)));
+  rotateDefs.forEach(d => allDefs.push(makeSliderRow(document.getElementById('controls-r'), d)));
+  scaleDefs.forEach(d => allDefs.push(makeSliderRow(document.getElementById('controls-s'), d)));
+  shearDefs.forEach(d => allDefs.push(makeSliderRow(document.getElementById('controls-sh'), d)));
+
+  function syncSliders(){
+    allDefs.forEach(def => {
+      def._input.value = state[def.key];
+      def._out.textContent = state[def.key].toFixed(2);
+    });
+  }
+
+  // Tab switching
+  const tabs = ['t','r','s','sh','o','m'];
+  function setMode(mode){
+    tabs.forEach(t => {
+      document.getElementById('panel-' + t).classList.toggle('active', t === mode);
+      document.getElementById('mode-' + t).classList.toggle('active', t === mode);
+    });
+  }
+  document.getElementById('mode-t').addEventListener('click', () => setMode('t'));
+  document.getElementById('mode-r').addEventListener('click', () => setMode('r'));
+  document.getElementById('mode-s').addEventListener('click', () => setMode('s'));
+  document.getElementById('mode-sh').addEventListener('click', () => setMode('sh'));
+  document.getElementById('mode-o').addEventListener('click', () => setMode('o'));
+  document.getElementById('mode-m').addEventListener('click', () => setMode('m'));
+
+  // Quick reflect buttons
+  document.getElementById('flip-x').addEventListener('click', () => { matrixMode = false; state.sx *= -1; syncSliders(); update(); });
+  document.getElementById('flip-y').addEventListener('click', () => { matrixMode = false; state.sy *= -1; syncSliders(); update(); });
+  document.getElementById('flip-z').addEventListener('click', () => { matrixMode = false; state.sz *= -1; syncSliders(); update(); });
+
+  // Order select
+  document.getElementById('order-select').addEventListener('change', (e) => {
+    matrixMode = false;
+    order = e.target.value.split(',');
+    update();
+  });
+
+  // Reset
+  document.getElementById('reset-btn').addEventListener('click', () => {
+    matrixMode = false;
+    Object.assign(state, defaults);
+    order = ['T','R','Sh','S'];
+    document.getElementById('order-select').value = 'T,R,Sh,S';
+    syncSliders();
+    update();
+  });
+
+  // Custom matrix entry
+  const matrixInputsDiv = document.getElementById('matrix-inputs');
+  const matrixInputs = [];
+  for(let i=0;i<16;i++){
+    const inp = document.createElement('input');
+    inp.type = 'number';
+    inp.step = '0.1';
+    const r = Math.floor(i/4), c = i%4;
+    inp.value = (r === c) ? '1' : '0';
+    matrixInputsDiv.appendChild(inp);
+    matrixInputs.push(inp);
+  }
+  document.getElementById('load-current-btn').addEventListener('click', () => {
+    const m = cube.matrix.elements;
+    for(let r=0;r<4;r++){
+      for(let c=0;c<4;c++){
+        matrixInputs[r*4+c].value = m[c*4+r].toFixed(2);
+      }
+    }
+  });
+  document.getElementById('apply-matrix-btn').addEventListener('click', () => {
+    matrixMode = true;
+    const vals = matrixInputs.map(i => parseFloat(i.value) || 0);
+    // vals is row-major; THREE.Matrix4.set() takes row-major args directly
+    cube.matrix.set(
+      vals[0], vals[1], vals[2], vals[3],
+      vals[4], vals[5], vals[6], vals[7],
+      vals[8], vals[9], vals[10], vals[11],
+      vals[12], vals[13], vals[14], vals[15]
+    );
+    cube.matrixWorldNeedsUpdate = true;
+    renderMatrix();
+  });
+
+  // Orbit camera via drag
+  let dragging = false, lastX = 0, lastY = 0, camTheta = 0.7, camPhi = 1.0, camRadius = 7.5;
+  function setCamFromSpherical(){
+    camera.position.set(
+      camRadius * Math.sin(camPhi) * Math.cos(camTheta),
+      camRadius * Math.cos(camPhi),
+      camRadius * Math.sin(camPhi) * Math.sin(camTheta)
+    );
+    camera.lookAt(0,0,0);
+  }
+  setCamFromSpherical();
+  renderer.domElement.style.cursor = 'grab';
+  renderer.domElement.addEventListener('pointerdown', e => { dragging = true; lastX = e.clientX; lastY = e.clientY; renderer.domElement.style.cursor='grabbing'; });
+  window.addEventListener('pointerup', () => { dragging = false; renderer.domElement.style.cursor='grab'; });
+  window.addEventListener('pointermove', e => {
+    if(!dragging) return;
+    const dx = e.clientX - lastX, dy = e.clientY - lastY;
+    lastX = e.clientX; lastY = e.clientY;
+    camTheta -= dx * 0.01;
+    camPhi = Math.min(Math.max(camPhi - dy * 0.01, 0.15), Math.PI - 0.15);
+    setCamFromSpherical();
+  });
+
+  resize();
+  update();
+  animate();
+})();
+</script>
+</body>
+</html>
