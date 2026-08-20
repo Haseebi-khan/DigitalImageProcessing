@@ -1,0 +1,205 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper, margin=0.9in]{geometry}
+\usepackage{times}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{amsmath}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{xcolor}
+\usepackage{tcolorbox}
+\usepackage{hyperref}
+\usepackage{fancyhdr}
+\usepackage{graphicx}
+\usepackage{listings}
+
+\definecolor{navy}{RGB}{20,40,90}
+\definecolor{lightgray}{RGB}{245,245,245}
+\definecolor{codebg}{RGB}{248,248,248}
+
+\hypersetup{colorlinks=true, linkcolor=navy, urlcolor=navy, citecolor=navy}
+
+\titleformat{\section}{\large\bfseries\color{navy}}{\thesection}{0.6em}{}
+\titleformat{\subsection}{\normalsize\bfseries\color{navy}}{\thesubsection}{0.6em}{}
+
+\lstset{
+  backgroundcolor=\color{codebg},
+  basicstyle=\ttfamily\small,
+  frame=single,
+  breaklines=true,
+  columns=fullflexible,
+  language=Python
+}
+
+\setlength{\headheight}{14pt}
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.6pt}
+\fancyhead[L]{CS 406 -- Digital Image Processing}
+\fancyhead[R]{Summer 2026}
+\fancyfoot[C]{\thepage}
+
+\newtcolorbox{infobox}[1][]{colback=lightgray, colframe=navy, boxrule=0.6pt, arc=2pt, left=6pt, right=6pt, top=4pt, bottom=4pt, #1}
+\newtcolorbox{taskbox}[2][]{colback=white, colframe=navy, boxrule=0.8pt, arc=2pt, left=8pt, right=8pt, top=6pt, bottom=6pt,
+  title={#2}, coltitle=white, colbacktitle=navy, fonttitle=\bfseries, #1}
+
+\begin{document}
+
+% ---------- Title ----------
+\begin{center}
+{\Large \bfseries CS 406 -- Digital Image Processing}\\[4pt]
+{\large Summer 2026}\\[8pt]
+{\Large \bfseries\color{navy} Class Activity 3 (CA-3): Geometric Transformations in Python}\\[4pt]
+{\normalsize Group Activity -- 4 Students per Group}
+\end{center}
+
+\vspace{6pt}
+\begin{infobox}
+\begin{tabular}{@{}ll@{}}
+\textbf{Total Marks:} & 100 \\
+\textbf{Group Size:} & 4 students (fixed roles, see Section 2) \\
+\textbf{Submission Date:} & \textbf{August 20, 2026 (11:59 PM)} \\
+\textbf{Submission Mode:} & Google Drive upload -- single \texttt{.zip} per group \\
+\textbf{Tools Required:} & Python 3, NumPy, OpenCV (\texttt{cv2}), Matplotlib, Jupyter Notebook \\
+\end{tabular}
+\end{infobox}
+
+% ---------- Section 1 ----------
+\section*{1. Learning Objectives}
+By the end of this activity, students will be able to:
+\begin{enumerate}[itemsep=1pt]
+    \item Represent geometric transformations (translation, rotation, scaling, affine, perspective) as matrix operations and implement them manually using NumPy.
+    \item Apply OpenCV functions (\texttt{cv2.warpAffine}, \texttt{cv2.warpPerspective},\newline \texttt{cv2.resize}, \texttt{cv2.getRotationMatrix2D}) to transform real images.
+    \item Distinguish between OpenCV-based and NumPy-based pixel arithmetic (clipping vs.\ modulo behaviour) for image addition and multiplication.
+    \item Convert images to binary form via thresholding and apply bitwise operations for change detection and masking.
+    \item Collaborate in a 4-member team, integrate independently developed modules into a single pipeline, and produce a professional technical report.
+\end{enumerate}
+
+% ---------- Section 2 ----------
+\section*{2. Group Formation and Roles}
+Each group must consist of exactly \textbf{4 students}. Every student completes an individually-owned task (Tasks 1--4) worth 20 marks each, and all four members jointly complete the Integration Task (Task 5, 20 marks). Assign roles as follows and record them on the cover page of your report:
+
+\begin{center}
+\begin{tabular}{|c|l|l|}
+\hline
+\textbf{Role} & \textbf{Responsible For} & \textbf{Task} \\
+\hline
+Student A & Translation \& Rotation & Task 1 \\
+Student B & Scaling, Resizing \& Cropping & Task 2 \\
+Student C & Affine Transformation & Task 3 \\
+Student D & Perspective Transformation & Task 4 \\
+\hline
+All Members & Image Arithmetic, Binary Images, Masking, Integration & Task 5 \\
+\hline
+\end{tabular}
+\end{center}
+
+% ---------- Section 3 ----------
+\section*{3. Dataset}
+Each group must select \textbf{one} original image (minimum $800\times800$ px, group member's own photo or royalty-free image) as the \emph{base image} used consistently across Tasks 1--5. A second image containing a clear rectangular/planar object (e.g., a book, document, or signboard, photographed at an angle) is required for Task 4. Cite the source of any non-original image in your report.
+
+% ---------- TASK 1 ----------
+\begin{taskbox}{Task 1 -- Image Translation \& Rotation \hfill (20 Marks) -- Student A}
+\begin{enumerate}[itemsep=2pt, label=(\alph*)]
+    \item \textbf{Manual matrix derivation (5 marks).} Using NumPy only (no \texttt{cv2.warpAffine}), represent at least 4 pixel coordinates of the base image as a homogeneous point matrix $\begin{bmatrix}x\\y\\1\end{bmatrix}$ and translate them by $(t_x,t_y)=(60,40)$ using the matrix
+    $M=\begin{bmatrix}1&0&t_x\\0&1&t_y\\0&0&1\end{bmatrix}$. Verify your matrix-multiplication result against a manual (element-wise) calculation.
+    \item \textbf{OpenCV translation (5 marks).} Use \texttt{cv2.warpAffine} to shift the full base image by $(t_x,t_y)=(100,150)$. Display the original and translated images side by side using Matplotlib.
+    \item \textbf{Rotation (5 marks).} Rotate the base image by $\theta = 30^\circ, 60^\circ, 90^\circ$ anticlockwise about its center using \texttt{cv2.getRotationMatrix2D} and \texttt{cv2.warpAffine}. Show all three outputs in a single figure (1$\times$3 subplot).
+    \item \textbf{Analysis (5 marks).} For the $90^\circ$ case, compute the expected output width/height using $L' = L|\cos\theta| + H|\sin\theta|$ and $H' = L|\sin\theta| + H|\cos\theta|$ and compare with the actual canvas size OpenCV keeps (same-size vs.\ full-size mode). Explain any cropping observed in a short paragraph ($\leq$150 words).
+\end{enumerate}
+\textbf{Deliverable:} \texttt{task1\_translation\_rotation.ipynb} + exported figures.
+\end{taskbox}
+
+% ---------- TASK 2 ----------
+\begin{taskbox}{Task 2 -- Image Scaling, Resizing \& Cropping \hfill (20 Marks) -- Student B}
+\begin{enumerate}[itemsep=2pt, label=(\alph*)]
+    \item \textbf{Downscaling (5 marks).} Reduce the base image to 50\% and 25\% of its original size using \texttt{cv2.resize} with \texttt{cv2.INTER\_AREA}. Report the width/height before and after.
+    \item \textbf{Upscaling (5 marks).} Enlarge the base image to $2\times$ and $3\times$ its original size using both \texttt{cv2.INTER\_LINEAR} and \texttt{cv2.INTER\_CUBIC}. Display cropped $100\times100$ patches from each result side by side and comment on visible blur/blockiness differences.
+    \item \textbf{Fixed-dimension resize (4 marks).} Resize the base image to a fixed $420\times360$ output using the \texttt{dsize} argument (not scale factors). Confirm the output shape with \texttt{img.shape}.
+    \item \textbf{Cropping (6 marks).} Using NumPy slicing (\emph{not} a geometric transform), crop the base image to isolate one clearly identifiable object/region. Then resize the crop to $300\times300$ pixels. Present a 1$\times$2 subplot: original with a rectangle annotation marking the crop region, and the final cropped-resized output.
+\end{enumerate}
+\textbf{Deliverable:} \texttt{task2\_scaling\_cropping.ipynb} + exported figures.
+\end{taskbox}
+
+% ---------- TASK 3 ----------
+\begin{taskbox}{Task 3 -- Affine Transformation \hfill (20 Marks) -- Student C}
+\begin{enumerate}[itemsep=2pt, label=(\alph*)]
+    \item \textbf{Point selection (4 marks).} Choose 3 non-collinear input points on the base image and define 3 corresponding output points that combine translation, rotation, and scaling in one transform. Print both point sets as \texttt{np.float32} arrays.
+    \item \textbf{Transform matrix (4 marks).} Compute $M$ using \texttt{cv2.getAffineTransform} and print the resulting $2\times3$ matrix.
+    \item \textbf{Apply transform (6 marks).} Apply $M$ using \texttt{cv2.warpAffine} with an output canvas at least 20\% larger than the input in both dimensions so the full transformed content is visible (no clipping). Display input and output images together.
+    \item \textbf{Straight-line test (3 marks).} Draw a straight line across the original image (e.g.\ with \texttt{cv2.line}) before warping, and show that the same line remains straight after the affine transform.
+    \item \textbf{Reflection question (3 marks).} In 3--5 sentences, explain why affine transformation can combine translation, rotation, and scaling into a single $2\times3$ matrix, referencing the general affine matrix
+    $\begin{bmatrix}\alpha & \beta & (1-\alpha)\!\cdot\!c_x - \beta\!\cdot\!c_y\\ -\beta & \alpha & \beta\!\cdot\!c_x + (1-\alpha)\!\cdot\!c_y\end{bmatrix}$ from the course material.
+\end{enumerate}
+\textbf{Deliverable:} \texttt{task3\_affine.ipynb} + exported figures.
+\end{taskbox}
+
+% ---------- TASK 4 ----------
+\begin{taskbox}{Task 4 -- Perspective Transformation \hfill (20 Marks) -- Student D}
+\begin{enumerate}[itemsep=2pt, label=(\alph*)]
+    \item \textbf{Image acquisition (2 marks).} Provide the group's second image (a planar rectangular object photographed at an angle, e.g.\ a book, ID card, or document).
+    \item \textbf{Corner selection (4 marks).} Manually identify the four corner points of the planar object in the input image (use Matplotlib's pixel-coordinate grid to read off coordinates, as demonstrated in the course notes). Print the 4 input points as \texttt{np.float32}.
+    \item \textbf{Output mapping (4 marks).} Define 4 output points corresponding to a rectified $400\times400$ (or similar) square/rectangle, keeping the point order consistent with the input.
+    \item \textbf{Transform \& apply (6 marks).} Compute $M$ with \texttt{cv2.getPerspectiveTransform} and apply it with \texttt{cv2.warpPerspective}. Display the original image (with the 4 selected corners marked) next to the rectified output.
+    \item \textbf{Affine vs.\ perspective (4 marks).} Using the same input image, deliberately apply an \emph{affine} transform (Task 3's method, 3-point based) to the same object and compare the result with the perspective output. In a short paragraph, explain -- with reference to straight-line preservation and degrees of freedom (6 vs.\ 8 parameters) -- why perspective transformation is more suitable for this "document scanning" scenario.
+\end{enumerate}
+\textbf{Deliverable:} \texttt{task4\_perspective.ipynb} + exported figures.
+\end{taskbox}
+
+% ---------- TASK 5 ----------
+\begin{taskbox}{Task 5 -- Group Integration Task: Arithmetic, Binary Images \& Masking \hfill (20 Marks) -- All 4 Members}
+This task must be completed \textbf{jointly}; the report must state each member's specific contribution.
+\begin{enumerate}[itemsep=2pt, label=(\alph*)]
+    \item \textbf{Image arithmetic (5 marks).} On the base image: (i) add a constant value of 80 using \texttt{cv2.add} \emph{and} using plain NumPy \texttt{img + 80}; (ii) multiply by 1.5 using \texttt{cv2.multiply} \emph{and} using NumPy. Display all four outputs in a 2$\times$2 grid and explain, referencing pixel value ranges, why the NumPy results differ from the OpenCV results (clipping vs.\ modulo/overflow wraparound).
+    \item \textbf{Binary thresholding (4 marks).} Convert the base image to grayscale and apply \texttt{cv2.threshold} with \texttt{cv2.THRESH\_BINARY} at threshold values 100, 150, and 200. Show all three binary outputs and discuss how the choice of threshold affects the amount of detail retained.
+    \item \textbf{Change detection with XOR (5 marks).} Capture (or construct, e.g., by digitally moving/adding an object) two versions of a simple scene where exactly 2--3 objects differ in position between the two versions (similar in spirit to the chess-board example from the course). Threshold both images to binary and apply \texttt{cv2.bitwise\_xor} to highlight the changed regions. Display both inputs and the XOR result.
+    \item \textbf{Masking (6 marks).} Design a circular or custom-shaped binary mask (using \texttt{cv2.threshold} on a synthetic gradient/shape image, or \texttt{cv2.circle} on a blank canvas) that isolates a single subject/region of interest in your \emph{resized} base image (from Task 2). Ensure both images share identical dimensions before masking. Apply the mask using \texttt{np.where(mask, image, 0)} and present the final "spotlighted" portrait-style output, along with a one-paragraph note on a real-world use case for this technique (e.g., green-screen replacement, document scanning, portrait photography).
+\end{enumerate}
+\textbf{Deliverable:} \texttt{task5\_group\_integration.ipynb} + exported figures + one-paragraph contribution statement per member.
+\end{taskbox}
+
+% ---------- Section 4 ----------
+\section*{4. Submission Instructions}
+\begin{enumerate}[itemsep=1pt]
+    \item Combine all deliverables into a single folder named \texttt{CA3\_<GroupNumber>\_<Section>} containing:
+    \begin{itemize}[itemsep=1pt]
+        \item Five Jupyter notebooks: \texttt{task1\_...ipynb} through \texttt{task5\_...ipynb} (fully executed, with outputs visible).
+        \item A \texttt{/data} sub-folder with all source images used.
+        \item A consolidated PDF report (\texttt{CA3\_Report.pdf}) containing: cover page with names/roles, all figures with captions, brief explanations for every sub-task, and the Task 5 contribution statement.
+    \end{itemize}
+    \item Compress the folder to \texttt{.zip} and upload via the shared Google Drive CA-3 submission link (link/folder to be shared by the instructor).
+    \item \textbf{Deadline: August 20, 2026, 11:59 PM.} Late submissions are penalized at 10\% per day up to 3 days; not accepted thereafter unless prior extension is granted.
+    \item Only \textbf{one} submission per group is required, but all four member names/roll numbers must appear on the cover page.
+\end{enumerate}
+
+% ---------- Section 5 ----------
+\section*{5. Marking Rubric (100 Marks Total)}
+\begin{center}
+\begin{tabular}{|l|l|c|}
+\hline
+\textbf{Task} & \textbf{Component} & \textbf{Marks} \\
+\hline
+Task 1 & Translation \& Rotation (Student A) & 20 \\
+Task 2 & Scaling, Resizing \& Cropping (Student B) & 20 \\
+Task 3 & Affine Transformation (Student C) & 20 \\
+Task 4 & Perspective Transformation (Student D) & 20 \\
+Task 5 & Group Integration: Arithmetic, Binary Images \& Masking & 20 \\
+\hline
+\textbf{Total} & & \textbf{100} \\
+\hline
+\end{tabular}
+\end{center}
+
+\vspace{4pt}
+\noindent Within each task, marks are awarded for: \textbf{correctness of code/output} (50\%), \textbf{clarity of explanation/analysis} (30\%), and \textbf{presentation \& code quality} (comments, variable naming, figure labeling) (20\%). Individually-owned tasks (1--4) are graded primarily on the named student's own submitted work; however, every member is expected to understand and be able to explain \emph{all} tasks, and random oral viva questions may be asked during grading.
+
+% ---------- Section 6 ----------
+\section*{6. Academic Integrity}
+Code may be adapted from course materials and official OpenCV/NumPy documentation, which must be cited. Direct copying between groups, or from online sources without attribution and understanding, will be treated as plagiarism under the institute's academic integrity policy and reported accordingly.
+
+\vspace{10pt}
+\begin{center}
+\textit{-- End of Class Activity 3 --}
+\end{center}
+
+\end{document}

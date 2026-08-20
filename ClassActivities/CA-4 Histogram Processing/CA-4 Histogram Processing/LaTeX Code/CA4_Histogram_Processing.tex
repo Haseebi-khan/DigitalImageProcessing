@@ -1,0 +1,303 @@
+\documentclass[11pt]{article}
+
+% ---------- Packages ----------
+\usepackage[a4paper, margin=1in]{geometry}
+\usepackage{fontspec}
+\usepackage{titlesec}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{tabularx}
+\usepackage{booktabs}
+\usepackage{colortbl}
+\usepackage{hyperref}
+\usepackage{fancyhdr}
+\usepackage{listings}
+\usepackage{amssymb}
+\usepackage[many]{tcolorbox}
+\usepackage{multicol}
+
+% ---------- Colors ----------
+\definecolor{navy}{RGB}{20,40,80}
+\definecolor{steel}{RGB}{70,110,160}
+\definecolor{lightgray}{RGB}{245,245,247}
+\definecolor{accent}{RGB}{180,30,40}
+\definecolor{codebg}{RGB}{247,247,250}
+
+% ---------- Fonts ----------
+\setmainfont{TeX Gyre Termes}
+
+% ---------- Section styling ----------
+\titleformat{\section}
+  {\large\bfseries\color{navy}}
+  {\thesection}{0.6em}{}
+\titleformat{\subsection}
+  {\normalsize\bfseries\color{steel}}
+  {\thesubsection}{0.6em}{}
+
+% ---------- Header / Footer ----------
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.6pt}
+\renewcommand{\footrulewidth}{0.3pt}
+\fancyhead[L]{\small\textcolor{navy}{CS 406 -- Digital Image Processing}}
+\fancyhead[R]{\small\textcolor{navy}{Summer 2026}}
+\fancyfoot[L]{\small\textcolor{gray}{CA-4: Class Activity 4}}
+\fancyfoot[R]{\small\textcolor{gray}{Page \thepage\ of \pageref{LastPage}}}
+
+% ---------- Listings (code style) ----------
+\lstdefinestyle{pystyle}{
+  backgroundcolor=\color{codebg},
+  basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\color{steel}\bfseries,
+  commentstyle=\color{gray}\itshape,
+  stringstyle=\color{accent},
+  breaklines=true,
+  frame=single,
+  rulecolor=\color{gray!40},
+  numbers=none,
+  showstringspaces=false,
+  xleftmargin=1em,
+  xrightmargin=1em,
+  aboveskip=6pt,
+  belowskip=6pt
+}
+\lstset{style=pystyle, language=Python}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=steel,
+  urlcolor=steel,
+  citecolor=steel,
+  pdftitle={CA-4 Class Activity 4 - Histogram Processing},
+  pdfauthor={CS 406 Digital Image Processing}
+}
+
+\usepackage{lastpage}
+
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+% ---------- Task box environment ----------
+\newtcolorbox{taskbox}[1]{
+  colback=lightgray,
+  colframe=steel,
+  boxrule=0.6pt,
+  arc=2pt,
+  left=8pt, right=8pt, top=6pt, bottom=6pt,
+  title={#1},
+  fonttitle=\bfseries\color{white},
+  colbacktitle=navy,
+  breakable
+}
+
+\begin{document}
+
+% =========================================================
+% TITLE BLOCK
+% =========================================================
+\begin{center}
+{\Huge\bfseries\color{navy} CS 406 -- Digital Image Processing}\\[6pt]
+{\Large\bfseries\color{steel} Summer 2026}\\[10pt]
+{\Large\bfseries CA-4: Class Activity 4}\\[4pt]
+{\large\itshape Working with Histograms -- Python-Based Group Programming Activity}
+\end{center}
+
+\vspace{4pt}
+\noindent\rule{\linewidth}{1.2pt}
+\vspace{6pt}
+
+% =========================================================
+% INFO TABLE
+% =========================================================
+\begin{center}
+\begin{tabularx}{\linewidth}{|Y|Y|}
+\hline
+\rowcolor{navy}
+\textcolor{white}{\textbf{Activity}} & \textcolor{white}{\textbf{Details}} \\ \hline
+Activity Code & CA-4 (Class Activity 4) \\ \hline
+Course & CS 406 -- Digital Image Processing \\ \hline
+Term & Summer 2026 \\ \hline
+Group Size & 4 students per group \\ \hline
+Topic & Histogram computation, equalization, and CLAHE using Python (OpenCV \& Matplotlib) \\ \hline
+Maximum Marks & \textbf{100} \\ \hline
+Submission Deadline & \textbf{August 27, 2026} (11:59 PM) \\ \hline
+Submission Mode & Upload on \textbf{Google Drive} (shared folder link, see Section~6) \\ \hline
+Mode of Work & In-class group activity + take-home completion \\ \hline
+\end{tabularx}
+\end{center}
+
+\vspace{8pt}
+
+% =========================================================
+% OBJECTIVES
+% =========================================================
+\section*{1. Learning Objectives}
+By the end of this activity, each group member should be able to:
+\begin{itemize}[leftmargin=1.4em, itemsep=2pt]
+    \item Compute and plot image histograms using \texttt{matplotlib.pyplot.hist()} and \texttt{cv2.calcHist()}.
+    \item Explain the effect of bin count on histogram resolution.
+    \item Apply global histogram equalization using \texttt{cv2.equalizeHist()} and identify its artifacts.
+    \item Implement Contrast Limited Adaptive Histogram Equalization (CLAHE) and tune \texttt{clipLimit} and \texttt{tileGridSize}.
+    \item Correctly enhance color images by operating on the intensity channel only (HSV \emph{V}-plane or LAB \emph{L}-plane), avoiding per-channel RGB distortion.
+    \item Build a simple ROI-based (region of interest) selective enhancement tool using \texttt{cv2.selectROI()} and binary masks.
+    \item Collaborate as a team, integrate individually-written modules into one working pipeline, and document results scientifically.
+\end{itemize}
+
+% =========================================================
+% GROUP ORGANIZATION
+% =========================================================
+\section*{2. Group Organization}
+Each group must consist of \textbf{exactly 4 students}, assigned the roles below. Roles rotate responsibility for one task each, but \textbf{all members must understand and be able to explain every task} -- individual viva/spot-questions may be asked during grading.
+
+\begin{center}
+\begin{tabularx}{\linewidth}{|c|Y|Y|c|}
+\hline
+\rowcolor{navy}
+\textcolor{white}{\textbf{Role}} & \textcolor{white}{\textbf{Student}} & \textcolor{white}{\textbf{Primary Task}} & \textcolor{white}{\textbf{Marks}} \\ \hline
+A & Data \& Histogram Analyst & Task 1 -- Histogram Fundamentals & 20 \\ \hline
+B & Global Enhancement Engineer & Task 2 -- Global Histogram Equalization & 20 \\ \hline
+C & Adaptive Enhancement Engineer & Task 3 -- CLAHE Implementation \& Tuning & 20 \\ \hline
+D & Color Space Specialist & Task 4 -- Color Image Enhancement (HSV/LAB) & 20 \\ \hline
+All & Integration Team & Task 5 -- ROI Tool \& Group Report & 20 \\ \hline
+\end{tabularx}
+\end{center}
+
+\noindent\textit{Note:} Groups with fewer than 4 members must consult the instructor before proceeding; task load will be redistributed accordingly.
+
+% =========================================================
+% DATASET
+% =========================================================
+\section*{3. Dataset}
+Each group must use the following (self-supplied or instructor-provided) images, placed in a folder named \texttt{images/}:
+\begin{itemize}[leftmargin=1.4em, itemsep=2pt]
+    \item One \textbf{low-light / underexposed grayscale} image (e.g.\ \texttt{dark\_image.png}).
+    \item One \textbf{binary} image, e.g.\ a thresholded shape (e.g.\ \texttt{binary\_shape.png}).
+    \item One \textbf{color (BGR) image} with visible shadow regions or uneven illumination (e.g.\ \texttt{low\_light\_color.jpg}).
+    \item One image of the group's own choice for the ROI activity (Task 5), containing at least one region that would visibly benefit from local contrast enhancement.
+\end{itemize}
+Images may be sourced from free stock-photo sites (Unsplash, Pexels, Pixabay) or captured by the group. Cite the source of each image in the report.
+
+% =========================================================
+% TASKS
+% =========================================================
+\section*{4. Tasks}
+
+\begin{taskbox}{Task 1 -- Histogram Fundamentals (Student A) \hfill [20 marks]}
+\begin{enumerate}[leftmargin=1.4em, itemsep=3pt]
+    \item Read the grayscale image and display it using \texttt{cv2.imshow()} or \texttt{matplotlib}. \hfill \textit{(2)}
+    \item Plot its histogram using \texttt{plt.hist(img.ravel(), bins=256)} and again with the \textbf{default 10 bins}. Compare and explain, in 3--4 sentences, why the two plots differ. \hfill \textit{(6)}
+    \item Plot the histogram of the binary image with \texttt{bins=256} and explain why only two spikes appear. \hfill \textit{(4)}
+    \item For the color image, split the B, G, R channels and overlay their histograms on one plot (\texttt{alpha=0.5}, distinct colors per channel). \hfill \textit{(4)}
+    \item Using \texttt{cv2.calcHist()}, compute a joint 2-D histogram of the B and G channels with \texttt{histSize=[10,10]}. Print its shape and briefly state what each dimension represents. \hfill \textit{(4)}
+\end{enumerate}
+\textbf{Deliverable:} \texttt{task1\_histograms.py} + a short PDF/markdown write-up with all plots and explanations.
+\end{taskbox}
+
+\vspace{6pt}
+
+\begin{taskbox}{Task 2 -- Global Histogram Equalization (Student B) \hfill [20 marks]}
+\begin{enumerate}[leftmargin=1.4em, itemsep=3pt]
+    \item Apply \texttt{cv2.equalizeHist()} to the low-light grayscale image. Display the original and equalized images side by side using \texttt{np.hstack()}. \hfill \textit{(5)}
+    \item Plot the histograms of the image \textbf{before} and \textbf{after} equalization on the same figure (two subplots). \hfill \textit{(5)}
+    \item Identify and annotate (with bounding boxes or arrows, drawn using \texttt{cv2.rectangle} or in Matplotlib) at least \textbf{two regions} where equalization introduces visible artifacts (over-brightened / washed-out areas). \hfill \textit{(6)}
+    \item Write a short discussion (150--200 words) explaining \emph{why} histogram equalization amplifies noise/artifacts in some regions while enhancing detail in others. \hfill \textit{(4)}
+\end{enumerate}
+\textbf{Deliverable:} \texttt{task2\_global\_equalization.py} + annotated result images + discussion write-up.
+\end{taskbox}
+
+\vspace{6pt}
+
+\begin{taskbox}{Task 3 -- CLAHE Implementation and Parameter Tuning (Student C) \hfill [20 marks]}
+\begin{enumerate}[leftmargin=1.4em, itemsep=3pt]
+    \item Create a CLAHE object with \texttt{cv2.createCLAHE()} and apply it to the same grayscale image used in Task 2. \hfill \textit{(3)}
+    \item Run CLAHE for \textbf{three clip limits} (e.g.\ 2, 4, 8) at a fixed tile size (8$\times$8), and display all three outputs in a single figure with their histograms beneath each image. \hfill \textit{(6)}
+    \item Run CLAHE for \textbf{three tile grid sizes} (e.g.\ 4$\times$4, 8$\times$8, 16$\times$16) at a fixed clip limit, and display results similarly. \hfill \textit{(6)}
+    \item Produce a comparison table (clip limit vs.\ tile size vs.\ qualitative observation) summarizing the effect of each parameter. \hfill \textit{(3)}
+    \item Directly compare one CLAHE result against the Task 2 global-equalization result on the \textbf{same} image; state which is better for this image and why. \hfill \textit{(2)}
+\end{enumerate}
+\textbf{Deliverable:} \texttt{task3\_clahe\_tuning.py} + comparison grid figure + parameter table.
+\end{taskbox}
+
+\vspace{6pt}
+
+\begin{taskbox}{Task 4 -- Color Image Enhancement in HSV / LAB Space (Student D) \hfill [20 marks]}
+\begin{enumerate}[leftmargin=1.4em, itemsep=3pt]
+    \item Attempt histogram equalization by splitting the BGR color image into R, G, B channels independently, equalizing each, and merging them back. Display the (likely distorted) result. \hfill \textit{(3)}
+    \item Convert the same image to \textbf{HSV}, equalize only the \emph{V} channel, merge, and convert back to display. \hfill \textit{(4)}
+    \item Convert the same image to \textbf{LAB}, equalize only the \emph{L} channel, merge, and convert back to display. \hfill \textit{(4)}
+    \item Repeat steps 2 and 3 using \textbf{CLAHE} instead of global equalization on the V and L planes respectively. \hfill \textit{(5)}
+    \item Assemble all six results (RGB-HE, HSV-HE, LAB-HE, RGB-CLAHE, HSV-CLAHE, LAB-CLAHE -- the RGB-CLAHE case is included only for completeness of comparison) into one labeled comparison grid, and write 100--150 words recommending the best approach with justification. \hfill \textit{(4)}
+\end{enumerate}
+\textbf{Deliverable:} \texttt{task4\_color\_spaces.py} + comparison grid + written recommendation.
+\end{taskbox}
+
+\vspace{6pt}
+
+\begin{taskbox}{Task 5 -- ROI-Based Selective Enhancement Tool \& Group Integration (All members) \hfill [20 marks]}
+\begin{enumerate}[leftmargin=1.4em, itemsep=3pt]
+    \item Using \texttt{cv2.selectROI()}, allow the user to draw a rectangular bounding box on the group's chosen image. \hfill \textit{(3)}
+    \item Generate a binary mask (\texttt{numpy.zeros} + white ROI region) corresponding to the selected box. \hfill \textit{(3)}
+    \item Convert the image to HSV, apply CLAHE \textbf{only within the masked ROI} on the V channel (leave pixels outside the ROI unchanged), and reconstruct the final image. \hfill \textit{(6)}
+    \item Plot the histogram of the V-channel \textbf{inside the ROI only} before and after enhancement (use the mask argument of \texttt{cv2.calcHist()}). \hfill \textit{(4)}
+    \item \textbf{Integration:} Combine all four members' scripts into a single well-organized repository / notebook (\texttt{ca4\_group\_pipeline.ipynb} or \texttt{.py} package) with a shared \texttt{README.md} explaining how to run each task. \hfill \textit{(4)}
+\end{enumerate}
+\textbf{Deliverable:} \texttt{task5\_roi\_enhancement.py}, before/after ROI comparison figure, and the integrated group repository.
+\end{taskbox}
+
+% =========================================================
+% GRADING RUBRIC
+% =========================================================
+\section*{5. Grading Rubric}
+\begin{center}
+\begin{tabularx}{\linewidth}{|Y|c|Y|}
+\hline
+\rowcolor{navy}
+\textcolor{white}{\textbf{Criterion}} & \textcolor{white}{\textbf{Marks}} & \textcolor{white}{\textbf{Description}} \\ \hline
+Correctness of Code & 40 & Tasks 1--5 run without errors and produce the required outputs (8 marks/task average). \\ \hline
+Quality of Analysis \& Discussion & 25 & Written explanations demonstrate genuine understanding, not just code execution. \\ \hline
+Visualization \& Presentation & 15 & Clear, labeled plots; side-by-side comparisons; consistent figure formatting. \\ \hline
+Code Style \& Documentation & 10 & Meaningful variable names, comments, modular functions, README clarity. \\ \hline
+Team Integration \& Collaboration & 10 & Evidence of coherent group repository, consistent contribution, viva responses. \\ \hline
+\textbf{Total} & \textbf{100} & \\ \hline
+\end{tabularx}
+\end{center}
+
+% =========================================================
+% SUBMISSION INSTRUCTIONS
+% =========================================================
+\section*{6. Submission Instructions} \label{sec:submission}
+\begin{enumerate}[leftmargin=1.4em, itemsep=3pt]
+    \item Create a single folder named:\\
+    \texttt{CA4\_HistogramProcessing\_Group\textless GroupNumber\textgreater\_Sec\textless Section\textgreater}
+    \item Folder structure:
+\begin{lstlisting}[language=]
+CA4_HistogramProcessing_Group05_SecA/
+|-- images/
+|-- task1_histograms.py
+|-- task2_global_equalization.py
+|-- task3_clahe_tuning.py
+|-- task4_color_spaces.py
+|-- task5_roi_enhancement.py
+|-- ca4_group_pipeline.ipynb
+|-- results/           (all output figures, .png)
+|-- CA4_Group_Report.pdf
+`-- README.md
+\end{lstlisting}
+    \item The \textbf{Group Report (PDF)} must include: cover page (group number, all member names \& roll numbers, section), objective, methodology per task, all key result figures, discussion answers, and individual contribution summary (who did what).
+    \item Upload the complete folder to \textbf{Google Drive}, set sharing permission to \emph{"Anyone with the link -- Viewer"}, and submit the shareable link through the course portal / LMS submission box before the deadline.
+    \item \textbf{Deadline: August 27, 2026, 11:59 PM.} Late submissions will be penalized at 10\% per day up to 3 days; no submissions accepted after that without prior approval.
+\end{enumerate}
+
+% =========================================================
+% ACADEMIC INTEGRITY
+% =========================================================
+\section*{7. Academic Integrity}
+All code must be written by the group. Use of external code (e.g.\ from the course textbook, Stack Overflow, or AI tools) for reference is permitted but must be cited in comments and the README. Direct copying between groups, or from any online repository without attribution and understanding, will be treated as academic dishonesty and referred to the department under the university's academic integrity policy. Each member must be able to explain any part of the submitted code during an in-class walkthrough.
+
+\vspace{10pt}
+\noindent\rule{\linewidth}{0.6pt}
+\begin{center}
+\small\textit{CS 406 -- Digital Image Processing, Summer 2026 -- CA-4: Class Activity 4}\\
+\small\textit{Prepared for a 4-student collaborative Python programming activity on image histograms.}
+\end{center}
+
+\end{document}
