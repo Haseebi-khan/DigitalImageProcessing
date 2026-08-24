@@ -1,0 +1,191 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper, margin=1in]{geometry}
+\usepackage{amsmath, amssymb}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{tikz}
+\usepackage{titlesec}
+\usepackage{mdframed}
+
+\definecolor{navy}{RGB}{20,40,90}
+\definecolor{solbg}{RGB}{240,244,250}
+
+\titleformat{\section}{\large\bfseries\color{navy}}{Problem \thesection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{1.5em}{0.8em}
+
+\newmdenv[
+  backgroundcolor=solbg,
+  linecolor=navy,
+  linewidth=0.6pt,
+  roundcorner=4pt,
+  innermargin=10pt,
+  innerleftmargin=12pt,
+  innerrightmargin=12pt,
+  innertopmargin=8pt,
+  innerbottommargin=8pt,
+  skipabove=0.8em,
+  skipbelow=1em
+]{solutionbox}
+
+\title{\color{navy}\textbf{Image Sampling and Quantization}\\[2pt]\large Two Worked Numerical Problems}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+\vspace{-2em}
+
+\noindent This handout illustrates the two core steps of image digitization:
+\textbf{sampling} (discretizing spatial coordinates) and \textbf{quantization}
+(discretizing gray-level amplitude). Each problem below is solved step by step.
+
+\section{Sampling Rate, Image Resolution, and Aliasing}
+
+\textbf{Statement.}
+A flat-bed scanner is used to digitize a photograph measuring
+$7\ \text{in} \times 5\ \text{in}$. The finest detail of interest in the
+photograph consists of line pairs spaced $0.01$ in apart, i.e.\ the highest
+spatial frequency component present in the photograph is
+$f_{\max} = 100$ line pairs per inch (lp/in).
+
+\begin{enumerate}[label=(\alph*)]
+    \item Determine the minimum sampling rate (in samples/inch, or dpi) required
+    by the Nyquist criterion so that no aliasing occurs.
+    \item Using this minimum rate, determine the size of the resulting digital
+    image (number of pixels along each dimension, and total pixel count).
+    \item The scanner is actually operated at $150$ dpi. Will aliasing occur?
+    Justify your answer.
+\end{enumerate}
+
+\begin{solutionbox}
+\textbf{(a) Minimum (Nyquist) sampling rate.}
+
+The Nyquist sampling theorem states that a signal containing frequencies up to
+$f_{\max}$ must be sampled at a rate
+\[
+f_s \;\ge\; 2f_{\max}
+\]
+to be reconstructed without aliasing. Here $f_{\max}=100$ lp/in, so
+\[
+f_s \;\ge\; 2 \times 100 \;=\; 200 \ \text{samples/in} \quad (200\ \text{dpi}).
+\]
+
+\textbf{(b) Resulting image size at $f_s = 200$ dpi.}
+
+Number of samples along the $7$-inch dimension:
+\[
+N_x = 7\ \text{in} \times 200\ \text{samples/in} = 1400\ \text{pixels}.
+\]
+Number of samples along the $5$-inch dimension:
+\[
+N_y = 5\ \text{in} \times 200\ \text{samples/in} = 1000\ \text{pixels}.
+\]
+Total number of pixels:
+\[
+N_x \times N_y = 1400 \times 1000 = 1{,}400{,}000\ \text{pixels} \;(\approx 1.4\ \text{MP}).
+\]
+
+\textbf{(c) Check at the scanner's actual rate of $150$ dpi.}
+
+Nyquist requires $f_s \ge 200$ dpi, but the scanner samples at only
+$150$ dpi $< 200$ dpi. Since the sampling rate is \emph{below} the Nyquist
+rate,
+\[
+150\ \text{dpi} < 2f_{\max} = 200\ \text{dpi} \quad\Longrightarrow\quad \textbf{aliasing will occur.}
+\]
+The finest line pairs (100 lp/in) will not be faithfully captured; they will
+appear as spurious lower-frequency (moiré-like) patterns in the scanned
+image.
+\end{solutionbox}
+
+\section{Uniform Quantization, Reconstruction Error, and Storage Size}
+
+\textbf{Statement.}
+A camera sensor produces a continuous-tone (analog) pixel intensity normalized
+to the range $[0,1]$. The intensity is quantized uniformly using $L=16$
+quantization levels (i.e.\ $b=4$ bits per pixel).
+
+\begin{enumerate}[label=(\alph*)]
+    \item Find the quantization step size $\Delta$.
+    \item A particular pixel has continuous intensity $r = 0.63$. Find the
+    quantization level index it is assigned to, and the reconstructed
+    (decision) gray value $\hat{r}$.
+    \item Compute the quantization error for this pixel.
+    \item If the full image has $512 \times 512$ pixels, compute the storage
+    required (in bytes) at $4$ bits/pixel versus the conventional $8$
+    bits/pixel, and state the compression ratio between the two.
+\end{enumerate}
+
+\begin{solutionbox}
+\textbf{(a) Quantization step size.}
+
+For $L$ uniform levels spanning range $[0,1]$,
+\[
+\Delta = \frac{1-0}{L} = \frac{1}{16} = 0.0625.
+\]
+This divides $[0,1]$ into 16 equal intervals
+$[0,\Delta),[\Delta,2\Delta),\dots,[15\Delta,16\Delta)$.
+
+\textbf{(b) Level index and reconstructed value for $r = 0.63$.}
+
+The level index $k$ (numbered $0$ through $15$) is found from
+\[
+k = \left\lfloor \frac{r}{\Delta} \right\rfloor
+  = \left\lfloor \frac{0.63}{0.0625} \right\rfloor
+  = \lfloor 10.08 \rfloor = 10.
+\]
+So the pixel falls in interval $[10\Delta, 11\Delta) = [0.625, 0.6875)$,
+which is quantization level $k=10$ (the $11^{\text{th}}$ level, counting
+from 0). Using the standard mid-riser reconstruction rule (output = interval
+midpoint):
+\[
+\hat{r} = \left(k + \tfrac{1}{2}\right)\Delta
+        = (10.5)(0.0625) = 0.65625.
+\]
+
+\textbf{(c) Quantization error.}
+
+\[
+e = r - \hat{r} = 0.63 - 0.65625 = -0.02625.
+\]
+The magnitude of the error, $|e| = 0.02625$, is (as expected) less than
+$\Delta/2 = 0.03125$, confirming correct rounding to the nearest
+representable level.
+
+\textbf{(d) Storage size and compression ratio for a $512\times512$ image.}
+
+Total pixels:
+\[
+512 \times 512 = 262{,}144\ \text{pixels}.
+\]
+
+At $b=4$ bits/pixel:
+\[
+\text{Storage}_4 = \frac{262{,}144 \times 4}{8}\ \text{bytes} = 131{,}072\ \text{bytes} = 128\ \text{KB}.
+\]
+
+At the conventional $b=8$ bits/pixel ($L=256$ levels):
+\[
+\text{Storage}_8 = \frac{262{,}144 \times 8}{8}\ \text{bytes} = 262{,}144\ \text{bytes} = 256\ \text{KB}.
+\]
+
+Compression ratio of 4-bit versus 8-bit representation:
+\[
+C = \frac{\text{Storage}_8}{\text{Storage}_4} = \frac{256\ \text{KB}}{128\ \text{KB}} = 2:1.
+\]
+The 4-bit image occupies half the storage of the 8-bit image, but this comes
+at the cost of coarser gray-level resolution (only 16 levels instead of 256),
+which can introduce visible \emph{false contouring} in smooth regions of the
+image.
+\end{solutionbox}
+
+\vspace{1em}
+\noindent\textbf{Key takeaway.} Problem 1 shows how the \emph{Nyquist
+criterion} sets the minimum spatial sampling rate needed to resolve fine
+detail without aliasing, directly determining image resolution (pixel
+count). Problem 2 shows how the \emph{number of quantization levels} (bit
+depth) trades off gray-level accuracy (quantization error) against storage
+size, the two fundamental parameters that define a digital image, $M \times N$
+samples at $k$ bits per sample.
+
+\end{document}
