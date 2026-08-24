@@ -1,0 +1,259 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper, margin=1in]{geometry}
+\usepackage{amsmath, amssymb}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{titlesec}
+\usepackage{mdframed}
+\usepackage{array}
+
+\definecolor{navy}{RGB}{20,40,90}
+\definecolor{solbg}{RGB}{240,244,250}
+
+\titleformat{\section}{\large\bfseries\color{navy}}{Problem \thesection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{1.5em}{0.8em}
+
+\newmdenv[
+  backgroundcolor=solbg,
+  linecolor=navy,
+  linewidth=0.6pt,
+  roundcorner=4pt,
+  innermargin=10pt,
+  innerleftmargin=12pt,
+  innerrightmargin=12pt,
+  innertopmargin=8pt,
+  innerbottommargin=8pt,
+  skipabove=0.8em,
+  skipbelow=1em
+]{solutionbox}
+
+\newcommand{\hl}[1]{\textcolor{navy}{\textbf{#1}}}
+
+\title{\color{navy}\textbf{Image Sampling and Quantization}\\[2pt]\large Two Worked Numerical Problems Using Image Matrices}
+\author{}
+\date{}
+
+\begin{document}
+\maketitle
+\vspace{-2em}
+
+\noindent Both problems below work directly with small numeric image
+matrices (arrays of pixel intensities) so every computation --- sampling,
+aliasing, quantization, and error --- can be verified entry by entry.
+
+\section{Spatial Sampling of an Image Matrix and Aliasing}
+
+\textbf{Statement.}
+A continuous scene is sampled finely to produce the following
+$8 \times 8$ digital image $f(i,j)$, $i,j = 0,1,\dots,7$ (rows $\times$
+columns), representing a checkerboard pattern that alternates between
+gray level $10$ and gray level $200$ at \emph{every} pixel --- i.e.\ the
+pattern has a spatial period of exactly $2$ pixels, which is the highest
+frequency this $8\times 8$ grid can represent (the Nyquist frequency of the
+original sampling grid):
+
+\[
+F =
+\begin{bmatrix}
+10 & 200 & 10 & 200 & 10 & 200 & 10 & 200\\
+200 & 10 & 200 & 10 & 200 & 10 & 200 & 10\\
+10 & 200 & 10 & 200 & 10 & 200 & 10 & 200\\
+200 & 10 & 200 & 10 & 200 & 10 & 200 & 10\\
+10 & 200 & 10 & 200 & 10 & 200 & 10 & 200\\
+200 & 10 & 200 & 10 & 200 & 10 & 200 & 10\\
+10 & 200 & 10 & 200 & 10 & 200 & 10 & 200\\
+200 & 10 & 200 & 10 & 200 & 10 & 200 & 10
+\end{bmatrix}
+\]
+
+The image is now \emph{re-sampled} (sub-sampled) at half the original
+rate by keeping only every second row and every second column, i.e.\ rows
+and columns with even index $i,j \in \{0,2,4,6\}$, giving a new
+$4\times 4$ image $G$.
+
+\begin{enumerate}[label=(\alph*)]
+    \item Write out the sub-sampled image matrix $G$.
+    \item Compute the mean gray level of the original image $F$ and compare
+    it with the mean gray level of $G$. Comment on what has happened to the
+    image content.
+    \item State, using the Nyquist criterion, why this result was
+    predictable, and what visual artifact this represents.
+\end{enumerate}
+
+\begin{solutionbox}
+\textbf{(a) Sub-sampled matrix $G$.}
+
+Selecting rows $i=0,2,4,6$ and columns $j=0,2,4,6$ of $F$, every selected
+entry has $i+j$ even, and from the pattern definition
+$f(i,j)=10$ whenever $i+j$ is even. Hence every sampled pixel equals $10$:
+
+\[
+G =
+\begin{bmatrix}
+10 & 10 & 10 & 10\\
+10 & 10 & 10 & 10\\
+10 & 10 & 10 & 10\\
+10 & 10 & 10 & 10
+\end{bmatrix}
+\]
+
+\textbf{(b) Mean gray levels.}
+
+Mean of the original $8\times 8$ image (32 pixels at $10$, 32 pixels at
+$200$):
+\[
+\bar F = \frac{32(10) + 32(200)}{64} = \frac{320 + 6400}{64} = \frac{6720}{64} = 105.
+\]
+
+Mean of the sub-sampled $4\times 4$ image (all 16 pixels equal to $10$):
+\[
+\bar G = \frac{16(10)}{16} = 10.
+\]
+
+The sub-sampled image is not just a smaller version of the original ---
+its mean gray level ($10$) is drastically different from the true scene
+average ($105$), and \emph{all} of the checkerboard detail (the alternating
+pattern) has vanished; $G$ is a flat, constant image.
+
+\textbf{(c) Explanation via the Nyquist criterion.}
+
+The original pattern has a spatial period of $2$ pixels, i.e.\ a spatial
+frequency of $f_0 = 1/2 = 0.5$ cycles/pixel, which is exactly the Nyquist
+frequency of the original grid. Sampling at half the original rate lowers
+the new sampling frequency to $f_s' = 0.5\ \text{samples/pixel(original)}$,
+which is only \emph{half} of what is required by the Nyquist criterion
+($f_s' \ge 2f_0$) to represent this pattern:
+\[
+f_s' = 0.5 \;<\; 2f_0 = 1.0 \quad\Longrightarrow\quad \textbf{severe aliasing.}
+\]
+Because the new sampling grid always lands on pixels of the same phase of
+the checkerboard (here, always the "$10$" phase), the high-frequency
+pattern folds down to a spurious constant (zero-frequency) component. This
+is a concrete example of \emph{aliasing}: a fine periodic structure sampled
+below the Nyquist rate is misrepresented as an entirely different,
+lower-frequency (here, DC) signal.
+\end{solutionbox}
+
+\section{Quantization of an Image Matrix, Error, and PSNR}
+
+\textbf{Statement.}
+The following $4\times 4$ image matrix $R$ contains 8-bit
+($0$--$255$) gray levels obtained after sampling:
+
+\[
+R =
+\begin{bmatrix}
+20 & 75 & 130 & 200\\
+50 & 100 & 160 & 230\\
+10 & 90 & 180 & 250\\
+60 & 120 & 190 & 210
+\end{bmatrix}
+\]
+
+This image is uniformly quantized down to $L = 4$ gray levels
+(i.e.\ $b = 2$ bits/pixel).
+
+\begin{enumerate}[label=(\alph*)]
+    \item Find the quantization step size $\Delta$ and the four
+    reconstruction (output) levels.
+    \item Determine the quantized image matrix $\hat R$.
+    \item Compute the quantization error matrix $E = R - \hat R$.
+    \item Compute the mean-squared quantization error (MSE) and the
+    resulting PSNR (in dB).
+\end{enumerate}
+
+\begin{solutionbox}
+\textbf{(a) Step size and reconstruction levels.}
+
+For $L=4$ uniform levels over the range $[0,256)$:
+\[
+\Delta = \frac{256}{L} = \frac{256}{4} = 64.
+\]
+The four decision intervals and their mid-point reconstruction values
+$\hat r_k = (k+\tfrac12)\Delta$ are:
+
+\begin{center}
+\begin{tabular}{c c c}
+\hline
+Level $k$ & Interval $[k\Delta,(k+1)\Delta)$ & Reconstruction value $\hat r_k$\\
+\hline
+0 & $[0,64)$   & $32$\\
+1 & $[64,128)$ & $96$\\
+2 & $[128,192)$& $160$\\
+3 & $[192,256)$& $224$\\
+\hline
+\end{tabular}
+\end{center}
+
+\textbf{(b) Quantized matrix $\hat R$.}
+
+Each pixel $r$ is assigned level $k=\lfloor r/\Delta\rfloor$ and replaced by
+$\hat r_k$. For example, $r=20 \Rightarrow k=\lfloor 20/64\rfloor=0
+\Rightarrow \hat r = 32$; $r=130 \Rightarrow k = \lfloor 130/64 \rfloor = 2
+\Rightarrow \hat r = 160$. Applying this to every entry of $R$:
+
+\[
+\hat R =
+\begin{bmatrix}
+32 & 96 & 160 & 224\\
+32 & 96 & 160 & 224\\
+32 & 96 & 160 & 224\\
+32 & 96 & 160 & 224
+\end{bmatrix}
+\]
+
+\textbf{(c) Error matrix $E = R - \hat R$.}
+
+\[
+E =
+\begin{bmatrix}
+20-32 & 75-96 & 130-160 & 200-224\\
+50-32 & 100-96 & 160-160 & 230-224\\
+10-32 & 90-96 & 180-160 & 250-224\\
+60-32 & 120-96 & 190-160 & 210-224
+\end{bmatrix}
+=
+\begin{bmatrix}
+-12 & -21 & -30 & -24\\
+18 & 4 & 0 & 6\\
+-22 & -6 & 20 & 26\\
+28 & 24 & 30 & -14
+\end{bmatrix}
+\]
+
+Every entry satisfies $|e_{ij}| \le \Delta/2 = 32$, as expected for correct
+nearest-level rounding.
+
+\textbf{(d) MSE and PSNR.}
+
+\[
+\text{MSE} = \frac{1}{16}\sum_{i,j} e_{ij}^2
+= \frac{144+441+900+576+324+16+0+36+484+36+400+676+784+576+900+196}{16}
+\]
+\[
+= \frac{6489}{16} = 405.56.
+\]
+
+\[
+\text{PSNR} = 10\log_{10}\!\left(\frac{255^2}{\text{MSE}}\right)
+= 10\log_{10}\!\left(\frac{65025}{405.56}\right)
+= 10\log_{10}(160.35) \approx 22.05\ \text{dB}.
+\]
+
+A PSNR of only about $22$ dB (compared with the $40$--$50$ dB typical of
+8-bit images with negligible quantization error) quantifies the visible
+loss of gray-level fidelity caused by reducing the image from 8 bits/pixel
+to just 2 bits/pixel.
+\end{solutionbox}
+
+\vspace{1em}
+\noindent\textbf{Key takeaway.} Problem 1 shows, using an explicit pixel
+matrix, how sampling below the Nyquist rate causes high-frequency spatial
+detail to alias into a completely different (here, constant) signal.
+Problem 2 shows, using an explicit pixel matrix, how reducing the number of
+quantization levels introduces a bounded per-pixel error
+($|e|\le \Delta/2$) whose aggregate effect is quantified by the MSE and
+PSNR. Together, the pair $(M\times N \text{ samples}) \times (L \text{ gray levels})$
+defines the complete digital representation of an image.
+
+\end{document}
