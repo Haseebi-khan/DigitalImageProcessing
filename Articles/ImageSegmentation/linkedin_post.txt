@@ -1,0 +1,15 @@
+Where does the dog end and the grass begin?
+
+You answer that without thinking. A computer has to be taught, and that is what image segmentation is: giving every pixel a label.
+
+I implemented twelve segmentation methods, most of them from scratch in NumPy, and ran them on ten real photos, including my own headshot. Thresholding, edges, watershed, k-means, Gaussian mixtures, mean shift, DBSCAN, SLIC, Felzenszwalb, FCN, DeepLabV3 and a U-Net I trained on a single photo.
+
+A few things surprised me:
+- K-means painted a blue-and-yellow macaw and a scarlet macaw with the same orange.
+- DeepLabV3 outlined me cleanly and called everything else "background". It has no word for sky, road or wall.
+- The model I used as an answer key called a tiger a "zebra".
+- Hundreds of tiny superpixels can outscore a deep network on the standard metric without knowing what anything is.
+
+The full write-up, with every figure and the gotchas I hit, is in the article below.
+
+#ComputerVision #ImageProcessing #DeepLearning #MachineLearning #Python
